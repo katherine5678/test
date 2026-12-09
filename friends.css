@@ -34,17 +34,51 @@
   border: 1px solid var(--border);
   border-radius: 16px;
   box-shadow: var(--shadow);
+  height: 200px; /* 所有卡片同樣大小，內容多時在卡片內捲動 */
   cursor: default;
   transition: box-shadow 0.15s, transform 0.15s;
 }
 
 .friend:hover { box-shadow: var(--shadow-lift); }
 
+/* 拖曳排序 */
+.friend { position: relative; cursor: grab; }
+.friend.dragging { opacity: 0.4; }
+
+.friend.drop-before::before,
+.friend.drop-after::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.friend.drop-before::before { left: -10px; }
+.friend.drop-after::after { right: -10px; }
+
 .friend-head {
   display: flex;
   align-items: center;
   gap: 8px;
 }
+
+.friend-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+  margin-right: -8px;
+  padding-right: 8px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.friend-head { flex-shrink: 0; }
 
 .friend-name {
   margin: 0;
@@ -65,6 +99,23 @@
 }
 
 .friend-head .icon-btn { margin-left: auto; flex-shrink: 0; }
+
+.friend-gender {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.friend-gender svg { width: 16px; height: 16px; }
+.friend-gender.male { color: #6b9bd8; }
+.friend-gender.female { color: var(--urgent); }
+.friend-gender.other { color: var(--todo); }
+
+.gender-field { flex: 0 0 96px; }
+
+@media (max-width: 480px) {
+  .gender-field { flex: 1; }
+}
 
 .pref {
   display: flex;

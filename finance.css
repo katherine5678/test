@@ -1,0 +1,263 @@
+/* 財務規劃頁（共用 style.css 的顏色變數與對話視窗，stocks.css 的工具列、統計卡片與表格） */
+
+.month-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.month-nav h2 {
+  margin: 0;
+  min-width: 120px;
+  font-size: 1rem;
+  text-align: center;
+}
+
+.btn.small {
+  margin-left: 6px;
+  padding: 3px 12px;
+  font-size: 0.8rem;
+}
+
+.finance-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+@media (max-width: 760px) {
+  .finance-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* 存錢目標進度 */
+.goal-bar {
+  height: 6px;
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--border);
+}
+
+.goal-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--done);
+}
+
+.panel-head .segmented,
+.panel-head .panel-action { margin-left: auto; }
+.panel-head .panel-action { align-self: center; }
+
+/* 本月明細：可收合，展開時固定高度、用滾輪捲動 */
+.collapse-toggle {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.collapse-toggle .chevron {
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.15s;
+}
+
+.entries-panel.collapsed .chevron { transform: translateY(1px) rotate(-45deg); }
+.entries-panel.collapsed .entries-scroll,
+.entries-panel.collapsed #kind-filter { display: none; }
+.entries-panel.collapsed .panel-head { margin-bottom: 6px; }
+
+.entries-scroll {
+  max-height: 380px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.entries-scroll th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+}
+
+/* 管理支出分類 */
+.categories-dialog { width: min(680px, calc(100vw - 32px)); }
+
+.category-head,
+.category-list li {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) 32px;
+  gap: 8px;
+  align-items: center;
+}
+
+.category-head {
+  padding: 0 2px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.category-list {
+  max-height: 50vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.category-list input {
+  width: 100%;
+  padding: 7px 10px;
+  font: inherit;
+  font-size: 0.88rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  outline: none;
+}
+
+.category-list input:focus { border-color: var(--accent); background: var(--surface); }
+.category-list input.invalid { border-color: var(--danger); }
+.category-list .icon-btn:hover { color: var(--danger); }
+.category-list .icon-btn:disabled { visibility: hidden; }
+.add-category { align-self: flex-start; }
+
+@media (max-width: 560px) {
+  .category-head { display: none; }
+  .category-list li { grid-template-columns: minmax(0, 1fr) 32px; }
+  .category-list li .icon-btn { grid-column: 2; grid-row: 1; }
+  .category-list li .keywords { grid-column: 1 / -1; }
+}
+
+.finance-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 760px) {
+  .finance-split { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* 類型標籤：沿用股票頁的 side-tag 樣式 */
+.side-tag.income { color: var(--text); border-color: var(--urgent); background: var(--urgent-card); }
+.side-tag.expense { color: var(--text); border-color: var(--done); background: var(--done-card); }
+.side-tag.save { color: var(--text); border-color: var(--todo); background: var(--todo-card); }
+.side-tag.withdraw { color: var(--text); border-color: var(--doing); background: var(--doing-card); }
+
+.panel tr.clickable { cursor: pointer; }
+.panel tr.current td { font-weight: 600; background: color-mix(in srgb, var(--accent-soft) 60%, transparent); }
+
+/* 明細表：帳單匯入紀錄的銀行與卡號 */
+.card-source {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  font-size: 0.72rem;
+}
+
+/* 匯入信用卡帳單 */
+.statement-dialog { width: min(860px, calc(100vw - 32px)); }
+.statement-bank { flex: 0 0 140px; }
+.statement-open { align-self: flex-end; }
+#statement-password-row[hidden],
+#statement-result[hidden],
+.statement-pane[hidden] { display: none; }
+
+#statement-result {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+#statement-tabs { align-self: flex-start; }
+
+.statement-table {
+  max-height: 46vh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.statement-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.statement-table th,
+.statement-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.statement-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.statement-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.statement-table td.merchant { white-space: normal; min-width: 160px; }
+.statement-table tr.skipped td { color: var(--muted); }
+.statement-table select {
+  padding: 3px 6px;
+  font: inherit;
+  font-size: 0.82rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.row-status { font-size: 0.75rem; color: var(--muted); }
+
+.statement-text-head { display: flex; justify-content: flex-end; }
+
+.statement-text {
+  max-height: 46vh;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  white-space: pre;
+}
+
+.dialog input[type="file"] { padding: 6px 0; font: inherit; color: var(--text); }
+.dialog input[type="password"] {
+  width: 100%;
+  padding: 9px 12px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  outline: none;
+}
+.dialog input[type="password"]:focus { border-color: var(--accent); background: var(--surface); }
+
+#entry-delete:hover { color: var(--danger); }
+#entry-delete[hidden] { display: none; }
+.side-switch label span { white-space: nowrap; }

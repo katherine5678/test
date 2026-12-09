@@ -47,6 +47,9 @@ let viewYear = new Date().getFullYear(); // 月曆顯示的年月
 let viewMonth = new Date().getMonth();
 let mood = ""; // 書寫區目前選的心情
 let saveTimer = null;
+let dirty = false; // 使用者真的改過內容才儲存，避免把瀏覽器自動填回的舊文字存到別的日期
+let moveOnEdit = false; // 目前這篇是以前寫的，修改後日期改成今天
+let loadedOn = ""; // 載入書寫區時的日期，用來判斷是否跨日
 
 /* ---------- 資料 ---------- */
 
@@ -104,11 +107,19 @@ function timeLabel(timestamp) {
 
 /* ---------- 書寫區 ---------- */
 
-function loadEditor() {
-  const entry = state.entries[selected];
+function renderEntryDate() {
   const date = parseDate(selected);
   entryDate.textContent = `${date.getFullYear()} 年 ${date.getMonth() + 1} 月 ${date.getDate()} 日 星期${WEEKDAYS[date.getDay()]}`;
   entryRelative.textContent = relativeLabel(selected);
+}
+
+function loadEditor() {
+  const entry = state.entries[selected];
+  loadedOn = dateKey(new Date());
+  dirty = false;
+  // 今天才補寫的過去日記，當天再修改不會被移走
+  moveOnEdit = !!entry && selected < loadedOn && dateKey(new Date(entry.updatedAt || 0)) < loadedOn;
+  renderEntryDate();
   titleInput.value = entry?.title || "";
   textInput.value = entry?.text || "";
   textInput.scrollTop = 0;
@@ -133,6 +144,8 @@ function renderCount() {
 function commit() {
   clearTimeout(saveTimer);
   saveTimer = null;
+  if (!dirty) return;
+  dirty = false;
 
   const title = titleInput.value.trim();
   const text = textInput.value.trimEnd();
@@ -142,6 +155,17 @@ function commit() {
 
   if (title || text.trim() || mood) {
     const updatedAt = Date.now();
+    // 修改以前的日記：日期改成今天，舊日期不保留；今天已經有日記時留在原日期，避免蓋掉
+    const today = dateKey(new Date());
+    const moved = moveOnEdit && !state.entries[today];
+    if (moved) {
+      delete state.entries[selected];
+      selected = today;
+      viewYear = new Date().getFullYear();
+      viewMonth = new Date().getMonth();
+      renderEntryDate();
+    }
+    moveOnEdit = false;
     state.entries[selected] = { ...(title && { title }), ...(text && { text }), ...(mood && { mood }), updatedAt };
     entryStatus.textContent = save() ? `已儲存 ${timeLabel(updatedAt)}` : "無法儲存，請先匯出備份";
   } else {
@@ -152,6 +176,7 @@ function commit() {
 }
 
 function scheduleSave() {
+  dirty = true;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(commit, SAVE_DELAY);
 }
@@ -175,6 +200,7 @@ MOODS.forEach((m) => {
   btn.style.setProperty("--mood", `var(${m.color})`);
   btn.addEventListener("click", () => {
     mood = mood === m.id ? "" : m.id;
+    dirty = true;
     renderMoods();
     commit();
   });
@@ -191,6 +217,25 @@ textInput.addEventListener("input", () => {
 window.addEventListener("pagehide", commit);
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") commit();
+  else if (!dirty && loadedOn !== dateKey(new Date())) reloadEditor(); // 頁面開著跨日
+});
+
+// 重新載入書寫區，不留下瀏覽器自動填回的文字
+function reloadEditor() {
+  loadEditor();
+  renderSide();
+}
+
+window.addEventListener("pageshow", () => {
+  if (!dirty) reloadEditor();
+});
+
+// 在另一個分頁改過日記時同步，避免用舊資料蓋回去
+window.addEventListener("storage", (e) => {
+  if (e.key !== STORAGE_KEY) return;
+  state = load();
+  if (dirty) renderSide();
+  else reloadEditor();
 });
 
 deleteBtn.innerHTML = icon("trash");
@@ -280,56 +325,81 @@ function snippet(text, term) {
   return (start ? "…" : "") + flat.slice(start, start + 90);
 }
 
+let scrolledMonth = null; // 列表最後一次捲到的月份，避免打字自動儲存時列表一直跳動
+
+// 列表顯示所有日記，依月份分組（新的在上面）；月曆換月時捲到那個月
 function renderList() {
   const term = searchInput.value.trim().toLowerCase();
-  const prefix = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}-`;
   const keys = Object.keys(state.entries)
     .filter((key) => {
+      if (!term) return true;
       const entry = state.entries[key];
-      if (!term) return key.startsWith(prefix);
       return `${entry.title || ""}\n${entry.text || ""}`.toLowerCase().includes(term);
     })
     .sort()
     .reverse();
 
-  listLabel.textContent = term ? `搜尋結果（${keys.length}）` : `${viewMonth + 1} 月的日記（${keys.length}）`;
+  listLabel.textContent = term ? `搜尋結果（${keys.length}）` : `全部日記（${keys.length}）`;
 
   if (!keys.length) {
     const empty = document.createElement("li");
     empty.className = "entry-empty";
-    empty.textContent = term ? "找不到符合的日記" : "這個月還沒有日記";
+    empty.textContent = term ? "找不到符合的日記" : "還沒有日記";
     listEl.replaceChildren(empty);
     return;
   }
 
-  listEl.replaceChildren(...keys.map((key) => {
-    const entry = state.entries[key];
-    const date = parseDate(key);
-    const li = document.createElement("li");
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "entry-item" + (key === selected ? " current" : "");
+  const months = new Map();
+  keys.forEach((key) => {
+    const month = key.slice(0, 7);
+    if (!months.has(month)) months.set(month, []);
+    months.get(month).push(key);
+  });
 
-    const line = document.createElement("div");
-    line.className = "entry-line";
-    const day = document.createElement("span");
-    day.className = "entry-day";
-    const year = term && date.getFullYear() !== new Date().getFullYear() ? `${date.getFullYear()}/` : "";
-    day.textContent = `${year}${date.getMonth() + 1}/${date.getDate()}（${WEEKDAYS[date.getDay()]}）`;
-    const name = document.createElement("span");
-    name.className = "entry-name";
-    highlight(name, entry.title || "", term);
-    line.append(day, name);
-
-    const preview = document.createElement("div");
-    preview.className = "entry-snippet";
-    highlight(preview, snippet(entry.text, term), term);
-
-    btn.append(line, preview);
-    btn.addEventListener("click", () => selectDate(key));
-    li.append(btn);
-    return li;
+  listEl.replaceChildren(...[...months].flatMap(([month, monthKeys]) => {
+    const heading = document.createElement("li");
+    heading.className = "entry-month";
+    heading.dataset.month = month;
+    const [y, m] = month.split("-").map(Number);
+    heading.textContent = `${y}/${m}月的日記（${monthKeys.length}）`;
+    return [heading, ...monthKeys.map(renderListItem)];
   }));
+
+  const viewed = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}`;
+  if (!term && viewed !== scrolledMonth) {
+    scrolledMonth = viewed;
+    const heading = listEl.querySelector(`.entry-month[data-month="${viewed}"]`);
+    if (heading) listEl.scrollTop = heading.offsetTop;
+  }
+}
+
+function renderListItem(key) {
+  const term = searchInput.value.trim().toLowerCase();
+  const entry = state.entries[key];
+  const date = parseDate(key);
+  const li = document.createElement("li");
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "entry-item" + (key === selected ? " current" : "");
+
+  const line = document.createElement("div");
+  line.className = "entry-line";
+  const day = document.createElement("span");
+  day.className = "entry-day";
+  day.textContent = `${date.getMonth() + 1}/${date.getDate()}（${WEEKDAYS[date.getDay()]}）`;
+  const name = document.createElement("span");
+  name.className = "entry-name";
+  highlight(name, entry.title || "", term);
+  line.append(day, name);
+
+  const preview = document.createElement("div");
+  preview.className = "entry-snippet";
+  highlight(preview, snippet(entry.text, term), term);
+
+  btn.append(line, preview);
+  btn.addEventListener("click", () => selectDate(key));
+  li.append(btn);
+  return li;
 }
 
 searchInput.addEventListener("input", renderList);

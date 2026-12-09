@@ -336,6 +336,13 @@ button { font: inherit; cursor: pointer; color: inherit; }
 
 .page-switch a { white-space: nowrap; }
 
+/* 手機寬度放不下所有頁面：隱藏圖示、縮小間距 */
+@media (max-width: 480px) {
+  .page-switch { max-width: 100%; }
+  .page-switch a { padding: 4px 9px; }
+  .page-switch svg { display: none; }
+}
+
 /* 看板 */
 .board {
   display: grid;

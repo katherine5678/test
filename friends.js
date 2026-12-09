@@ -12,7 +12,10 @@ const ICON_PATHS = {
   tag: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',
   heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
   ban: '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
-  sparkles: '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>',
+  male: '<path d="M16 3h5v5"/><path d="m21 3-6.75 6.75"/><circle cx="10" cy="14" r="6"/>',
+  female: '<path d="M12 15v7"/><path d="M9 19h6"/><circle cx="12" cy="9" r="6"/>',
+  other: '<path d="M12 2v10"/><path d="m8.5 4 7 4"/><path d="m8.5 8 7-4"/><circle cx="12" cy="17" r="5"/>',
+  sparkles:'<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>',
   download: '<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>',
   upload: '<path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>',
 };
@@ -59,6 +62,11 @@ function normalize(s) {
     f.dislikes ||= [];
   });
   if (![ALL, NONE].includes(s.activeGroup) && !s.groups.some((g) => g.id === s.activeGroup)) s.activeGroup = ALL;
+  // 卡片改成可以拖曳排序前，畫面依名字排序：舊資料先照名字排好一次，之後保留拖曳的順序
+  if (!s.manualOrder) {
+    s.friends.sort((a, b) => displayName(a).localeCompare(displayName(b), "zh-Hant"));
+    s.manualOrder = true;
+  }
   return s;
 }
 
@@ -99,6 +107,7 @@ function displayName(friend) {
 /* 生日與星座：生日存成 "YYYY-MM-DD"，不知道年份時存 "MM-DD" */
 
 const BLOOD_TYPES = ["A", "B", "O", "AB"];
+const GENDERS = { male: "男", female: "女", other: "其他" };
 
 // 每個月的最後一天之前屬於前一個星座，之後屬於下一個（例如 1/19 前是摩羯，1/20 起是水瓶）
 const ZODIAC = [
@@ -153,7 +162,7 @@ function matchesSearch(friend) {
   if (!term) return true;
   const birthday = friend.birthday ? parseBirthday(friend.birthday) : null;
   const haystack = [
-    friend.name, friend.nickname, friend.job, friend.politics, friend.notes,
+    friend.name, friend.nickname, friend.relation, friend.job, friend.location, friend.education, friend.family, friend.politics, friend.personality, friend.notes,
     friend.blood && `${friend.blood} 型`, birthday && zodiacOf(birthday.month, birthday.day),
     ...friend.hobbies, ...friend.likes, ...friend.dislikes, groupName(friend.groupId),
   ].filter(Boolean).join("\n").toLowerCase();
@@ -261,6 +270,29 @@ function renderGroups() {
       update();
     });
     wrap.append(btn);
+
+    // 把卡片拖到分類標籤上就能換分類（不能拖回未分類）
+    if (id !== ALL && id !== NONE) {
+      wrap.addEventListener("dragover", (e) => {
+        if (!draggingId) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+        wrap.classList.add("drop-target");
+      });
+      wrap.addEventListener("dragleave", (e) => {
+        if (!wrap.contains(e.relatedTarget)) wrap.classList.remove("drop-target");
+      });
+      wrap.addEventListener("drop", (e) => {
+        if (!draggingId) return;
+        e.preventDefault();
+        const friend = state.friends.find((f) => f.id === draggingId);
+        draggingId = null; // 重新繪製後原本的卡片元素會被移除，dragend 不一定會觸發
+        if (!friend) return;
+        friend.groupId = id;
+        friend.updatedAt = Date.now();
+        update();
+      });
+    }
     return { wrap, btn };
   };
 
@@ -356,9 +388,11 @@ function renderFriend(friend) {
   const term = searchTerm();
   const card = document.createElement("article");
   card.className = "friend";
+  card.draggable = true;
   card.addEventListener("dblclick", (e) => {
     if (!e.target.closest("button")) openFriendDialog(friend);
   });
+  setupCardDrag(card, friend);
 
   const head = document.createElement("header");
   head.className = "friend-head";
@@ -373,6 +407,15 @@ function renderFriend(friend) {
     highlight(realName, friend.name, term);
     head.append(realName);
   }
+  if (GENDERS[friend.gender]) {
+    const gender = document.createElement("span");
+    gender.className = `friend-gender ${friend.gender}`;
+    gender.innerHTML = icon(friend.gender);
+    gender.title = GENDERS[friend.gender];
+    gender.setAttribute("role", "img");
+    gender.setAttribute("aria-label", `性別：${GENDERS[friend.gender]}`);
+    head.append(gender);
+  }
   const group = groupName(friend.groupId);
   if (group && state.activeGroup === ALL) {
     const tag = document.createElement("span");
@@ -381,13 +424,21 @@ function renderFriend(friend) {
     head.append(tag);
   }
   head.append(iconButton("edit", `編輯「${displayName(friend)}」`, () => openFriendDialog(friend)));
-  card.append(head);
+  // 卡片固定大小：名字列固定在上方，其餘內容在下方捲動
+  const body = document.createElement("div");
+  body.className = "friend-body";
+  card.append(head, body);
 
   const info = [
+    ["關係", friend.relation],
     ["生日", friend.birthday && birthdayLabel(friend.birthday)],
     ["血型", friend.blood && `${friend.blood} 型`],
-    ["工作", friend.job],
+    ["現職", friend.job],
+    ["居住地", friend.location],
+    ["學歷", friend.education],
+    ["家庭", friend.family],
     ["政治", friend.politics],
+    ["個性", friend.personality],
   ].filter(([, value]) => value);
   if (info.length) {
     const list = document.createElement("p");
@@ -396,30 +447,88 @@ function renderFriend(friend) {
       const item = document.createElement("span");
       const b = document.createElement("b");
       b.textContent = label;
-      item.append(b);
-      highlight(item, value, term);
+      // highlight 沒有搜尋字時會覆寫整個元素，所以內容另外放一層
+      const text = document.createElement("span");
+      highlight(text, value, term);
+      item.append(b, text);
       return item;
     }));
-    card.append(list);
+    body.append(list);
   }
 
-  if (friend.hobbies.length) card.append(renderPref("hobbies", "sparkles", "興趣", friend.hobbies, term));
-  if (friend.likes.length) card.append(renderPref("likes", "heart", "喜歡", friend.likes, term));
-  if (friend.dislikes.length) card.append(renderPref("dislikes", "ban", "不喜歡", friend.dislikes, term));
+  if (friend.hobbies.length) body.append(renderPref("hobbies", "sparkles", "興趣", friend.hobbies, term));
+  if (friend.likes.length) body.append(renderPref("likes", "heart", "喜歡", friend.likes, term));
+  if (friend.dislikes.length) body.append(renderPref("dislikes", "ban", "不喜歡", friend.dislikes, term));
 
   if (friend.notes) {
     const notes = document.createElement("p");
     notes.className = "friend-notes";
     highlight(notes, friend.notes, term);
-    card.append(notes);
+    body.append(notes);
   }
   return card;
 }
 
+/* 拖曳卡片排序 */
+
+let draggingId = null;
+
+function clearDropMarks() {
+  friendsEl.querySelectorAll(".drop-before, .drop-after").forEach((el) => el.classList.remove("drop-before", "drop-after"));
+}
+
+// 卡片左右排列：游標在卡片左半邊就放到它前面，右半邊放到後面
+function dropAfter(card, e) {
+  const box = card.getBoundingClientRect();
+  return e.clientX > box.left + box.width / 2;
+}
+
+function moveFriend(id, targetId, after) {
+  const friend = state.friends.find((f) => f.id === id);
+  if (!friend || id === targetId) return;
+  state.friends = state.friends.filter((f) => f !== friend);
+  const index = state.friends.findIndex((f) => f.id === targetId);
+  state.friends.splice(after ? index + 1 : index, 0, friend);
+  update();
+}
+
+function setupCardDrag(card, friend) {
+  card.addEventListener("dragstart", (e) => {
+    draggingId = friend.id;
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", friend.id);
+    requestAnimationFrame(() => card.classList.add("dragging"));
+  });
+  card.addEventListener("dragend", () => {
+    draggingId = null;
+    card.classList.remove("dragging");
+    clearDropMarks();
+    groupsEl.querySelectorAll(".drop-target").forEach((el) => el.classList.remove("drop-target"));
+  });
+  card.addEventListener("dragover", (e) => {
+    if (!draggingId || draggingId === friend.id) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    const after = dropAfter(card, e);
+    if (card.classList.contains(after ? "drop-after" : "drop-before")) return;
+    clearDropMarks();
+    card.classList.add(after ? "drop-after" : "drop-before");
+  });
+  card.addEventListener("dragleave", (e) => {
+    if (!card.contains(e.relatedTarget)) card.classList.remove("drop-before", "drop-after");
+  });
+  card.addEventListener("drop", (e) => {
+    if (!draggingId) return;
+    e.preventDefault();
+    const id = draggingId;
+    draggingId = null; // 重新繪製後原本的卡片元素會被移除，dragend 不一定會觸發
+    moveFriend(id, friend.id, dropAfter(card, e));
+  });
+}
+
 function renderFriends() {
-  const friends = groupFriends()
-    .filter(matchesSearch)
-    .sort((a, b) => displayName(a).localeCompare(displayName(b), "zh-Hant"));
+  // 依拖曳排好的順序顯示
+  const friends = groupFriends().filter(matchesSearch);
 
   if (!friends.length) {
     const empty = document.createElement("p");
@@ -445,14 +554,20 @@ const dialog = document.getElementById("friend-dialog");
 const friendForm = document.getElementById("friend-form");
 const fieldName = document.getElementById("field-name");
 const fieldNickname = document.getElementById("field-nickname");
+const fieldGender = document.getElementById("field-gender");
 const fieldGroup = document.getElementById("field-group");
+const fieldRelation = document.getElementById("field-relation");
 const fieldBlood = document.getElementById("field-blood");
 const fieldYear = document.getElementById("field-birth-year");
 const fieldMonth = document.getElementById("field-birth-month");
 const fieldDay = document.getElementById("field-birth-day");
 const fieldZodiac = document.getElementById("field-zodiac");
 const fieldJob = document.getElementById("field-job");
+const fieldLocation = document.getElementById("field-location");
+const fieldEducation = document.getElementById("field-education");
+const fieldFamily = document.getElementById("field-family");
 const fieldPolitics = document.getElementById("field-politics");
+const fieldPersonality = document.getElementById("field-personality");
 const fieldHobbies = document.getElementById("field-hobbies");
 const fieldLikes = document.getElementById("field-likes");
 const fieldDislikes = document.getElementById("field-dislikes");
@@ -493,6 +608,8 @@ function openFriendDialog(friend = null) {
   fieldName.value = friend?.name || "";
   fieldNickname.value = friend?.nickname || "";
   fieldName.setCustomValidity("");
+  fieldGender.value = friend?.gender || "";
+  fieldRelation.value = friend?.relation || "";
   fieldBlood.value = friend?.blood || "";
   const birthday = friend?.birthday ? parseBirthday(friend.birthday) : null;
   fieldYear.value = birthday?.year || "";
@@ -501,7 +618,11 @@ function openFriendDialog(friend = null) {
   fieldDay.value = birthday?.day || "";
   syncBirthday();
   fieldJob.value = friend?.job || "";
+  fieldLocation.value = friend?.location || "";
+  fieldEducation.value = friend?.education || "";
+  fieldFamily.value = friend?.family || "";
   fieldPolitics.value = friend?.politics || "";
+  fieldPersonality.value = friend?.personality || "";
   fieldHobbies.value = friend?.hobbies.join("、") || "";
   fieldLikes.value = friend?.likes.join("\n") || "";
   fieldDislikes.value = friend?.dislikes.join("\n") || "";
@@ -538,7 +659,7 @@ friendForm.addEventListener("submit", (e) => {
   friend.likes = splitList(fieldLikes.value);
   friend.dislikes = splitList(fieldDislikes.value);
   // 文字欄位：空白時不存
-  const text = { name, nickname, birthday: birthdayValue(), blood: fieldBlood.value, job: fieldJob.value, politics: fieldPolitics.value, notes: fieldNotes.value };
+  const text = { name, nickname, gender: fieldGender.value, relation: fieldRelation.value, birthday: birthdayValue(), blood: fieldBlood.value, job: fieldJob.value, location: fieldLocation.value, education: fieldEducation.value, family: fieldFamily.value, politics: fieldPolitics.value, personality: fieldPersonality.value,notes: fieldNotes.value };
   Object.entries(text).forEach(([key, value]) => {
     if (value.trim()) friend[key] = value.trim();
     else delete friend[key];
@@ -609,16 +730,17 @@ function parseImport(data) {
     .filter((f) => f && (str(f.name) || str(f.nickname)))
     .map((f) => {
       const friend = { id: str(f.id) || newId(), hobbies: list(f.hobbies), likes: list(f.likes), dislikes: list(f.dislikes) };
-      ["name", "nickname", "job", "politics", "notes"].forEach((key) => {
+      ["name", "nickname", "relation", "job", "location", "education", "family", "politics", "personality", "notes"].forEach((key) => {
         if (str(f[key])) friend[key] = str(f[key]);
       });
       if (isValidBirthday(str(f.birthday))) friend.birthday = str(f.birthday);
       if (BLOOD_TYPES.includes(f.blood)) friend.blood = f.blood;
+      if (Object.hasOwn(GENDERS, f.gender)) friend.gender = f.gender;
       if (str(f.groupId)) friend.groupId = str(f.groupId);
       if (Number.isFinite(f.updatedAt)) friend.updatedAt = f.updatedAt;
       return friend;
     });
-  return normalize({ groups, friends, activeGroup: str(data.activeGroup) || ALL });
+  return normalize({ groups, friends, activeGroup: str(data.activeGroup) || ALL, manualOrder: data.manualOrder === true });
 }
 
 importBtn.addEventListener("click", () => importFile.click());

@@ -200,7 +200,21 @@
   padding: 0;
   max-height: 420px;
   overflow-y: auto;
+  position: relative; /* 讓月份標題的 offsetTop 以列表為基準 */
 }
+
+.entry-month {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 8px 8px 4px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.entry-month:not(:first-child) { margin-top: 6px; }
 
 .entry-item {
   display: block;
