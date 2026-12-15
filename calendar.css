@@ -1,0 +1,301 @@
+/* 行事曆頁（共用 style.css 的顏色變數與對話視窗，stocks.css 的 form-note） */
+
+.topbar { max-width: 1240px; }
+
+.sync-status {
+  margin-right: 4px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.sync-status.error { color: var(--danger); }
+
+.cal {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr) 280px;
+  gap: 16px;
+  max-width: 1240px;
+  margin: 0 auto 32px;
+  padding: 0 16px;
+  align-items: start;
+}
+
+.cal[hidden] { display: none; }
+
+@media (max-width: 1000px) {
+  .cal { grid-template-columns: minmax(0, 1fr) 280px; }
+  .cal-side { grid-column: 1 / -1; }
+}
+
+@media (max-width: 700px) {
+  .cal { grid-template-columns: minmax(0, 1fr); }
+}
+
+.cal-panel {
+  min-width: 0;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+
+/* 還沒設定 */
+.cal-setup {
+  max-width: 560px;
+  margin: 40px auto;
+  padding: 24px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+.cal-setup[hidden] { display: none; }
+.cal-setup h2 { margin: 0 0 8px; font-size: 1.15rem; }
+.cal-setup p { margin: 0 0 16px; color: var(--muted); line-height: 1.7; }
+
+/* 左側：帳號與行事曆 */
+.cal-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+@media (max-width: 1000px) {
+  .cal-side { flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
+  .cal-side #account-list { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+}
+
+.account + .account { margin-top: 14px; }
+@media (max-width: 1000px) { .account + .account { margin-top: 0; } }
+
+.account-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.account-head strong { font-size: 0.9rem; }
+.account-email { display: block; font-size: 0.72rem; color: var(--muted); overflow-wrap: anywhere; }
+
+.reconnect {
+  margin-left: auto;
+  padding: 2px 10px;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.cal-list { margin: 0; padding: 0; list-style: none; }
+
+.cal-list label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.cal-list input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--cal-color);
+}
+
+.cal-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account.expired .cal-list { opacity: 0.5; }
+
+.add-account { align-self: flex-start; font-size: 0.85rem; }
+
+/* 月曆 */
+.cal-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.cal-head h2 {
+  margin: 0;
+  min-width: 120px;
+  font-size: 1.05rem;
+  text-align: center;
+}
+
+.cal-head .spacer { flex: 1; }
+
+.btn.small {
+  margin-left: 6px;
+  padding: 3px 12px;
+  font-size: 0.8rem;
+}
+
+.weekdays,
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.weekdays {
+  padding-bottom: 4px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.grid {
+  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+}
+
+.cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  min-height: 96px;
+  padding: 4px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.cell:hover { background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
+.cell:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.cell.other-month .cell-num { color: var(--muted); opacity: 0.6; }
+.cell.selected { background: color-mix(in srgb, var(--accent-soft) 80%, transparent); }
+
+.cell-num {
+  align-self: flex-start;
+  min-width: 22px;
+  padding: 1px 4px;
+  font-size: 0.78rem;
+  text-align: center;
+  border-radius: 999px;
+}
+
+.cell.today .cell-num { color: var(--accent-text); background: var(--accent); font-weight: 700; }
+
+.chip-event {
+  display: block;
+  overflow: hidden;
+  padding: 1px 5px;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border-radius: 5px;
+}
+
+/* 全天：底色；有時間：左邊色點 */
+.chip-event.all-day { color: #fff; background: var(--ev); }
+.chip-event.timed::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 4px;
+  vertical-align: 1px;
+  border-radius: 50%;
+  background: var(--ev);
+}
+
+.more { font-size: 0.7rem; color: var(--muted); padding-left: 4px; }
+
+@media (max-width: 700px) {
+  .cell { min-height: 58px; }
+  .chip-event { font-size: 0; height: 5px; padding: 0; }
+  .chip-event.timed { background: var(--ev); }
+  .chip-event.timed::before { display: none; }
+}
+
+/* 右側：選取那天的行程 */
+.cal-day h2 { margin: 0 0 10px; font-size: 1.05rem; }
+
+.day-events {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day-event {
+  display: grid;
+  grid-template-columns: 4px minmax(0, 1fr);
+  gap: 10px;
+  padding: 8px 10px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+  width: 100%;
+}
+
+.day-event:hover { border-color: var(--accent); }
+.day-event .bar { border-radius: 4px; background: var(--ev); }
+.day-event strong { display: block; font-size: 0.9rem; overflow-wrap: anywhere; }
+.day-event small { display: block; margin-top: 2px; font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.day-empty { font-size: 0.85rem; color: var(--muted); }
+
+/* 行程對話視窗 */
+.check-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.check-field input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+
+.time-field { flex: 0 0 140px; }
+.time-field[hidden] { display: none; }
+
+.dialog input[type="time"] {
+  width: 100%;
+  padding: 9px 12px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  outline: none;
+}
+
+.dialog input[type="time"]:focus { border-color: var(--accent); background: var(--surface); }
+.dialog input:read-only:not([type="checkbox"]),
+.dialog textarea:read-only { opacity: 0.75; }
+
+#event-delete:hover { color: var(--danger); }
+#event-delete[hidden],
+#event-open[hidden] { display: none; }
+#event-open { text-decoration: none; font-size: 0.85rem; }
+
+/* 設定：已連結的帳號 */
+.settings-accounts { display: flex; flex-direction: column; gap: 8px; }
+.settings-accounts:empty { display: none; }
+
+.settings-account {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) 32px;
+  gap: 8px;
+  align-items: center;
+}
+
+.settings-account input[type="text"] { padding: 7px 10px; }
+.settings-account .email { font-size: 0.82rem; color: var(--muted); overflow-wrap: anywhere; }
+.settings-account .icon-btn:hover { color: var(--danger); }
