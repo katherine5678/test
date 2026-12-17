@@ -24,8 +24,41 @@
 
 @media (max-width: 1000px) {
   .cal { grid-template-columns: minmax(0, 1fr) 280px; }
-  .cal-side { grid-column: 1 / -1; }
+  .cal-left { grid-column: 1 / -1; }
 }
+
+/* 左欄：帳號與行事曆＋備忘錄 */
+.cal-left {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+@media (max-width: 1000px) and (min-width: 701px) {
+  .cal-left { flex-direction: row; align-items: stretch; }
+  .cal-left > * { flex: 1; }
+}
+
+.cal-memo { display: flex; flex-direction: column; gap: 8px; }
+.cal-memo h2 { margin: 0; font-size: 0.95rem; }
+
+.cal-memo textarea {
+  width: 100%;
+  min-height: 260px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 0.88rem;
+  line-height: 1.7;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  outline: none;
+  resize: vertical;
+}
+
+.cal-memo textarea:focus { border-color: var(--accent); background: var(--surface); }
 
 @media (max-width: 700px) {
   .cal { grid-template-columns: minmax(0, 1fr); }

@@ -904,6 +904,41 @@ settingsForm.addEventListener("submit", (e) => {
   dialog.addEventListener("cancel", (e) => e.preventDefault());
 });
 
+/* ---------- 備忘錄 ---------- */
+
+// 打字後自動儲存在這個瀏覽器；其他分頁改了也會同步過來
+const MEMO_KEY = "calendar-memo";
+const memoEl = document.getElementById("memo");
+let memoTimer = null;
+
+function loadMemo() {
+  try {
+    memoEl.value = localStorage.getItem(MEMO_KEY) || "";
+  } catch {}
+}
+
+function saveMemo() {
+  clearTimeout(memoTimer);
+  memoTimer = null;
+  try {
+    localStorage.setItem(MEMO_KEY, memoEl.value);
+  } catch {}
+}
+
+memoEl.addEventListener("input", () => {
+  clearTimeout(memoTimer);
+  memoTimer = setTimeout(saveMemo, 400);
+});
+memoEl.addEventListener("blur", () => memoTimer && saveMemo());
+window.addEventListener("pagehide", () => memoTimer && saveMemo());
+window.addEventListener("storage", (e) => {
+  if (e.key === MEMO_KEY && document.activeElement !== memoEl) loadMemo();
+});
+// 返回上一頁時瀏覽器可能還原舊內容，重新從儲存的資料載入
+window.addEventListener("pageshow", () => !memoTimer && loadMemo());
+
+loadMemo();
+
 /* ---------- 深色模式 ---------- */
 
 const themeToggle = document.getElementById("theme-toggle");

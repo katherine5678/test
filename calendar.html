@@ -48,10 +48,17 @@
   </section>
 
   <main class="cal" id="cal">
-    <aside class="cal-panel cal-side" aria-label="帳號與行事曆">
-      <div id="account-list"></div>
-      <button type="button" class="btn add-account" id="add-account">＋ 連結 Google 帳號</button>
-    </aside>
+    <div class="cal-left">
+      <aside class="cal-panel cal-side" aria-label="帳號與行事曆">
+        <div id="account-list"></div>
+        <button type="button" class="btn add-account" id="add-account">＋ 連結 Google 帳號</button>
+      </aside>
+
+      <section class="cal-panel cal-memo" aria-labelledby="memo-label">
+        <h2 id="memo-label">備忘錄</h2>
+        <textarea id="memo" aria-labelledby="memo-label" autocomplete="off" spellcheck="false"></textarea>
+      </section>
+    </div>
 
     <section class="cal-panel cal-month" aria-label="月曆">
       <header class="cal-head">
@@ -164,5 +171,6 @@
   </dialog>
 
   <script src="calendar.js"></script>
+  <script src="backup-all.js"></script>
 </body>
 </html>
